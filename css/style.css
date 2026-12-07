@@ -91,15 +91,16 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 100%; /* Лучше поставить 100%, чтобы картинка не обрезалась сверху */
+  height: 50%;
   background-image: url('../assets/svg/wave-light.svg');
   background-repeat: no-repeat;
   background-position: left bottom;
-  background-size: 75% auto; /* Ширина 50% от экрана, высота — пропорционально (auto) */
-  opacity: 0.12;
+  background-size: 75% auto;
+  opacity: 0.14;
   pointer-events: none;
   z-index: 0;
 }
+
 
 
 .hero__inner {
@@ -727,4 +728,89 @@ body {
   .footer__logo {
     height: 52px;
   }
+}
+
+/* =========================
+   ANIMATIONS & PARALLAX
+========================= */
+
+/* Плавное появление текстов и карточек */
+.reveal {
+  opacity: 0;
+  transform: translateY(55px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Градиентное раскрытие всего таймлайна сверху вниз */
+.timeline__list {
+  opacity: 0;
+  transform: translateY(-16px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 65%);
+  -webkit-mask-size: 100% 300%;
+  mask-size: 100% 300%;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+  transition: opacity 0.8s ease,
+              transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+              -webkit-mask-position 1.8s cubic-bezier(0.22, 1, 0.36, 1),
+              mask-position 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, mask-position;
+}
+
+.timeline__list.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  -webkit-mask-position: 0 0%;
+  mask-position: 0 0%;
+}
+
+/* Спокойное «дыхание» фоновых волн без сдвига при скролле */
+@keyframes waveFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-12px, -8px, 0) scale(1.03);
+  }
+}
+
+.hero::before,
+.about::before,
+.timeline::before {
+  animation: waveFloat 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+.about::before {
+  animation-duration: 13s;
+  animation-delay: -4s;
+}
+
+.timeline::before {
+  animation-duration: 12s;
+  animation-delay: -7s;
+}
+
+
+/* Параллакс для главной иллюстрации (шапочки) */
+.hero__decor {
+  transform: translate3d(0, var(--parallax-decor, 0px), 0);
+  will-change: transform;
+}
+
+/* Микро-анимация стрелки в кнопке */
+.hero__btn-circle svg {
+  transition: transform 0.3s ease;
+}
+
+.hero__btn:hover .hero__btn-circle svg {
+  transform: translateY(3px);
 }
