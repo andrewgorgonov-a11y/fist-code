@@ -30,7 +30,7 @@
 
   /* Layout */
   --container-width: 1536px;
-  --container-padding: clamp(24px, 10vw, 192px);
+  --container-padding: clamp(24px, 6vw, 120px);
 
   /* Transitions */
   --transition-base: 0.25s ease;

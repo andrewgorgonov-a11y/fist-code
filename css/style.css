@@ -6,11 +6,16 @@ body {
 }
 
 .container {
+  box-sizing: border-box;
   width: 100%;
+  /* Прибавляем боковые поля к 1536px, чтобы чистая ширина внутри всегда оставалась 1536px! */
   max-width: calc(var(--container-width) + var(--container-padding) * 2);
-  margin: 0 auto;
+  margin-left: auto;
+  margin-right: auto;
   padding-inline: var(--container-padding);
 }
+
+
 
 /* =========================
    HEADER
@@ -126,7 +131,7 @@ body {
   font-weight: 400;
   line-height: 1.28;
   color: var(--color-text-dark);
-  max-width: 600px;
+  max-width: 565px;
   margin-bottom: clamp(90px, 18vh, 200px);
 }
 
@@ -352,7 +357,8 @@ body {
   font-weight: 400;
   line-height: 1.3;
   color: var(--color-text-dark);
-  max-width: 21em;
+  max-width: 672px;
+  width: 100%;
 }
 
 /* =========================
@@ -763,15 +769,19 @@ body {
 .hero__title,
 .hero__subtitle,
 .hero__desc,
-.hero__btn,
-.hero__decor {
+.hero__btn{
   animation: heroSmoothUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero__subtitle,
 .hero__desc { animation-delay: 0.15s; }
 .hero__btn { animation-delay: 0.3s; }
-.hero__decor { animation-delay: 0.2s; }
+/* Логотип сразу виден при открытии, а при скролле едет вниз */
+.hero__decor {
+  transform: translate3d(0, var(--parallax-decor, 0px), 0);
+  will-change: transform;
+}
+
 
 /* 3. Таймлайн: плавное появление каждого пункта при скролле */
 .timeline__item {
@@ -814,3 +824,41 @@ body {
 .hero__btn:hover .hero__btn-circle svg {
   transform: translateY(3px);
 }
+
+
+/* =========================
+   ТОПОВЫЕ ДЕТАЛИ (ПРОГРЕСС + ТАЙМЛАЙН)
+========================= */
+/* 2. Интерактивный фокус на активном годе в таймлайне */
+.timeline__item {
+  transition: opacity 0.4s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline__content {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline__dot {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.35s ease;
+}
+
+/* Когда наводим мышь на список — все годы чуть приглушаются... */
+.timeline__list:hover .timeline__item.is-visible {
+  opacity: 0.52;
+}
+
+/* ...а тот год, на который наведен курсор, ярко выделяется и сдвигается! */
+.timeline__list:hover .timeline__item.is-visible:hover {
+  opacity: 1;
+}
+
+.timeline__item:hover .timeline__content {
+  transform: translateX(12px);
+}
+
+.timeline__item:hover .timeline__dot {
+  transform: scale(1.45);
+  box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.12);
+}
+

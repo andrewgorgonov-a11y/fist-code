@@ -1,5 +1,40 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Элементы для плавного появления при скролле
+  // === 1. ШЕЛКОВИСТЫЙ ИНЕРЦИОННЫЙ СКРОЛЛ (LENIS) ===
+  let lenis = null;
+  if (typeof Lenis !== 'undefined') {
+    lenis = new Lenis({
+      duration: 1.15, // Плавность инерции (чем больше, тем мягче)
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    // Плавный переход по якорным ссылкам (кнопка "Смотреть" -> #timeline) через Lenis
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener('click', (e) => {
+        const targetId = anchor.getAttribute('href');
+        if (targetId && targetId !== '#') {
+          const targetEl = document.querySelector(targetId);
+          if (targetEl) {
+            e.preventDefault();
+            lenis.scrollTo(targetEl, { offset: -20 });
+          }
+        }
+      });
+    });
+  }
+
+  // === 2. ЛИНИЯ ПРОГРЕССА СКРОЛЛА ВВЕРХУ ЭКРАНА ===
+  const progressBar = document.createElement('div');
+  progressBar.className = 'scroll-progress';
+  document.body.appendChild(progressBar);
+
+  // === 3. ПЛАВНОЕ ПОЯВЛЕНИЕ БЛОКОВ И КАСКАД ===
   const revealSelectors = [
     '.about__brand',
     '.about__text',
@@ -11,11 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const elements = document.querySelectorAll(revealSelectors.join(', '));
 
   elements.forEach((el) => {
-    // Для таймлайна в CSS уже прописаны свои стили, остальным добавляем класс .reveal
     if (!el.classList.contains('timeline__item')) {
       el.classList.add('reveal');
 
-      // Каскадная задержка для горизонтальных колонок (FIST/CS и Статистика)
       const parent = el.parentElement;
       if (parent) {
         const siblings = Array.from(parent.children).filter(child =>
@@ -29,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 2. Анимация бегущих цифр в статистике (повторяется при повторном скролле)
+  // === 4. БЕГУЩИЕ ЦИФРЫ В СТАТИСТИКЕ ===
   function animateCounter(el) {
     if (!el.dataset.originalText) {
       el.dataset.originalText = el.textContent.trim();
@@ -75,7 +108,6 @@ document.addEventListener('DOMContentLoaded', () => {
     el.dataset.animId = requestAnimationFrame(update);
   }
 
-  // Наблюдатель за появлением блоков (повторяется при прокрутке вверх/вниз)
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -84,13 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
         entry.target.classList.remove('is-visible');
       }
     });
-  }, {
-    threshold: 0.12
-  });
+  }, { threshold: 0.12 });
 
   elements.forEach((el) => observer.observe(el));
 
-  // Отдельный наблюдатель для цифр статистики
   const statsObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -99,18 +128,13 @@ document.addEventListener('DOMContentLoaded', () => {
         entry.target.textContent = entry.target.dataset.originalText.replace(/[\d\s]+/, '0');
       }
     });
-  }, {
-    threshold: 0.25
-  });
+  }, { threshold: 0.25 });
 
   document.querySelectorAll('.stats__number').forEach((el) => statsObserver.observe(el));
-});
 
-  // === НАСТРОЙКА ПАРАЛЛАКСА ===
-  // Меняй это число:
-  // 0.05 — еле заметный, 0.15 — средний, 0.30 — сильный
-  // Можно поставить с минусом (например, -0.15), чтобы волны ехали в обратную сторону
-  const WAVE_PARALLAX_SPEED = 1.0;
+  // === 5. ПАРАЛЛАКС И ОБНОВЛЕНИЕ ПРОГРЕССА ПРИ СКРОЛЛЕ ===
+  const DECOR_PARALLAX_SPEED = 0.60; // Скорость уезда шапочки вниз
+  const WAVE_PARALLAX_SPEED = 0.32;  // Скорость фоновых волн
 
   const parallaxSections = document.querySelectorAll('.hero, .about, .timeline');
   let ticking = false;
@@ -118,8 +142,17 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', () => {
     if (!ticking) {
       requestAnimationFrame(() => {
+        const scrollY = window.scrollY;
         const winHeight = window.innerHeight;
+        const docHeight = document.documentElement.scrollHeight - winHeight;
 
+
+        // Двигаем шапочку вниз при скролле первого экрана
+        if (scrollY < winHeight * 1.5) {
+          document.documentElement.style.setProperty('--parallax-decor', `${scrollY * DECOR_PARALLAX_SPEED}px`);
+        }
+
+        // Двигаем фоновые волны
         parallaxSections.forEach((section) => {
           const rect = section.getBoundingClientRect();
           if (rect.top < winHeight && rect.bottom > 0) {
@@ -133,3 +166,4 @@ document.addEventListener('DOMContentLoaded', () => {
       ticking = true;
     }
   }, { passive: true });
+});
