@@ -731,15 +731,15 @@ body {
 }
 
 /* =========================
-   ANIMATIONS & PARALLAX
+   CLEAN ANIMATIONS
 ========================= */
 
-/* Плавное появление текстов и карточек */
+/* 1. Плавное появление текстов и карточек (FIST/CS, Статистика) */
 .reveal {
   opacity: 0;
-  transform: translateY(55px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(35px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
@@ -748,31 +748,46 @@ body {
   transform: translateY(0);
 }
 
-/* Градиентное раскрытие всего таймлайна сверху вниз */
-.timeline__list {
-  opacity: 0;
-  transform: translateY(-16px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 65%);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent 65%);
-  -webkit-mask-size: 100% 300%;
-  mask-size: 100% 300%;
-  -webkit-mask-position: 0 100%;
-  mask-position: 0 100%;
-  transition: opacity 0.8s ease,
-              transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-              -webkit-mask-position 1.8s cubic-bezier(0.22, 1, 0.36, 1),
-              mask-position 1.8s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform, mask-position;
+/* 2. Плавное появление первого экрана (Hero) и логотипа при открытии */
+@keyframes heroSmoothUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.timeline__list.is-visible {
+.hero__title,
+.hero__subtitle,
+.hero__desc,
+.hero__btn,
+.hero__decor {
+  animation: heroSmoothUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero__subtitle,
+.hero__desc { animation-delay: 0.15s; }
+.hero__btn { animation-delay: 0.3s; }
+.hero__decor { animation-delay: 0.2s; }
+
+/* 3. Таймлайн: плавное появление каждого пункта при скролле */
+.timeline__item {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.timeline__item.is-visible {
   opacity: 1;
   transform: translateY(0);
-  -webkit-mask-position: 0 0%;
-  mask-position: 0 0%;
 }
 
-/* Спокойное «дыхание» фоновых волн без сдвига при скролле */
+/* 4. Спокойное «дыхание» фоновых волн */
 @keyframes waveFloat {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -789,28 +804,13 @@ body {
   will-change: transform;
 }
 
-.about::before {
-  animation-duration: 13s;
-  animation-delay: -4s;
-}
+.about::before { animation-duration: 13s; animation-delay: -4s; }
+.timeline::before { animation-duration: 12s; animation-delay: -7s; }
 
-.timeline::before {
-  animation-duration: 12s;
-  animation-delay: -7s;
-}
-
-
-/* Параллакс для главной иллюстрации (шапочки) */
-.hero__decor {
-  transform: translate3d(0, var(--parallax-decor, 0px), 0);
-  will-change: transform;
-}
-
-/* Микро-анимация стрелки в кнопке */
+/* 5. Стрелка в кнопке при наведении */
 .hero__btn-circle svg {
   transition: transform 0.3s ease;
 }
-
 .hero__btn:hover .hero__btn-circle svg {
   transform: translateY(3px);
 }

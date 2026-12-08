@@ -1,34 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Плавный скролл по якорным ссылкам (кнопка "Смотреть" и "Наверх")
-  const anchorLinks = document.querySelectorAll('a[href^="#"]');
-
-  anchorLinks.forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const targetId = link.getAttribute('href');
-      if (!targetId || targetId === '#') return;
-
-      const targetEl = document.querySelector(targetId);
-      if (targetEl) {
-        event.preventDefault();
-        targetEl.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-      }
-    });
-  });
-
-  // TODO: Здесь позже будут подключены анимации (IntersectionObserver / GSAP)
-});
-
-
-
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Плавное появление блоков и каскад (Stagger)
+  // 1. Элементы для плавного появления при скролле
   const revealSelectors = [
     '.about__brand',
     '.about__text',
-    '.timeline__list',
+    '.timeline__item',
     '.stats__item',
     '.stats__summary'
   ];
@@ -36,10 +11,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const elements = document.querySelectorAll(revealSelectors.join(', '));
 
   elements.forEach((el) => {
-    // Для таймлайна у него свой градиентный эффект в CSS, остальным вешаем .reveal
-    if (!el.classList.contains('timeline__list')) {
+    // Для таймлайна в CSS уже прописаны свои стили, остальным добавляем класс .reveal
+    if (!el.classList.contains('timeline__item')) {
       el.classList.add('reveal');
 
+      // Каскадная задержка для горизонтальных колонок (FIST/CS и Статистика)
       const parent = el.parentElement;
       if (parent) {
         const siblings = Array.from(parent.children).filter(child =>
@@ -47,18 +23,19 @@ document.addEventListener('DOMContentLoaded', () => {
         );
         const index = siblings.indexOf(el);
         if (index > 0) {
-          el.style.transitionDelay = `${index * 0.12}s`;
+          el.style.transitionDelay = `${index * 0.15}s`;
         }
       }
     }
   });
 
-  // 2. Анимация бегущих цифр в статистике
+  // 2. Анимация бегущих цифр в статистике (повторяется при повторном скролле)
   function animateCounter(el) {
-    if (el.dataset.counted === 'true') return;
-    el.dataset.counted = 'true';
+    if (!el.dataset.originalText) {
+      el.dataset.originalText = el.textContent.trim();
+    }
 
-    const rawText = el.textContent.trim();
+    const rawText = el.dataset.originalText;
     const match = rawText.match(/^([^\d]*)([\d\s]+)(.*)$/);
     if (!match) return;
 
@@ -70,7 +47,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (isNaN(target)) return;
 
-    const duration = 2400;
+    if (el.dataset.animId) {
+      cancelAnimationFrame(Number(el.dataset.animId));
+    }
+
+    const duration = 2200;
     const startTime = performance.now();
 
     function update(now) {
@@ -85,61 +66,64 @@ document.addEventListener('DOMContentLoaded', () => {
       el.textContent = `${prefix}${formatted}${suffix}`;
 
       if (progress < 1) {
-        requestAnimationFrame(update);
+        el.dataset.animId = requestAnimationFrame(update);
       } else {
         el.textContent = rawText;
       }
     }
 
-    requestAnimationFrame(update);
+    el.dataset.animId = requestAnimationFrame(update);
   }
 
-  // Наблюдатель за появлением блоков на экране
-  const observer = new IntersectionObserver((entries, obs) => {
+  // Наблюдатель за появлением блоков (повторяется при прокрутке вверх/вниз)
+  const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-
-      entry.target.classList.add('is-visible');
-      obs.unobserve(entry.target);
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+      } else {
+        entry.target.classList.remove('is-visible');
+      }
     });
   }, {
-    threshold: 0.15,
-    rootMargin: '0px 0px -40px 0px'
+    threshold: 0.12
   });
 
   elements.forEach((el) => observer.observe(el));
 
   // Отдельный наблюдатель для цифр статистики
-  const statsObserver = new IntersectionObserver((entries, obs) => {
+  const statsObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      animateCounter(entry.target);
-      obs.unobserve(entry.target);
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+      } else if (entry.target.dataset.originalText) {
+        entry.target.textContent = entry.target.dataset.originalText.replace(/[\d\s]+/, '0');
+      }
     });
   }, {
-    threshold: 0.3
+    threshold: 0.25
   });
 
   document.querySelectorAll('.stats__number').forEach((el) => statsObserver.observe(el));
+});
 
-  // 3. Параллакс для всех секций с волнами и главной иллюстрации
+  // === НАСТРОЙКА ПАРАЛЛАКСА ===
+  // Меняй это число:
+  // 0.05 — еле заметный, 0.15 — средний, 0.30 — сильный
+  // Можно поставить с минусом (например, -0.15), чтобы волны ехали в обратную сторону
+  const WAVE_PARALLAX_SPEED = 1.0;
+
   const parallaxSections = document.querySelectorAll('.hero, .about, .timeline');
   let ticking = false;
 
   window.addEventListener('scroll', () => {
     if (!ticking) {
       requestAnimationFrame(() => {
-        const scrollY = window.scrollY;
         const winHeight = window.innerHeight;
-
-        if (scrollY < winHeight * 1.5) {
-          document.documentElement.style.setProperty('--parallax-decor', `${scrollY * 0.55}px`);         //hero
-        }
 
         parallaxSections.forEach((section) => {
           const rect = section.getBoundingClientRect();
           if (rect.top < winHeight && rect.bottom > 0) {
-            const offset = rect.top * 0.2;
+            const offset = rect.top * WAVE_PARALLAX_SPEED;
             section.style.setProperty('--scroll-offset', `${offset}px`);
           }
         });
@@ -149,4 +133,3 @@ document.addEventListener('DOMContentLoaded', () => {
       ticking = true;
     }
   }, { passive: true });
-});
