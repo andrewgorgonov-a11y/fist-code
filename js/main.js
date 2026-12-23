@@ -169,77 +169,103 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-  // === 6. ПЛАВНАЯ ЛИНИЯ ТАЙМЛАЙНА И КОНТУРНЫЙ ГОД РЯДОМ С КАЖДЫМ ПУНКТОМ ===
-  const timelineList = document.querySelector('.timeline__list');
-  const timelineItems = document.querySelectorAll('.timeline__item');
+// === 6. ПЛАВНАЯ ЛИНИЯ ТАЙМЛАЙНА И КОНТУРНЫЙ ГОД РЯДОМ С КАЖДЫМ ПУНКТОМ ===
+const timelineList = document.querySelector('.timeline__list');
+const timelineItems = document.querySelectorAll('.timeline__item');
 
-  if (timelineList && timelineItems.length > 0) {
-    // Создаем линию прогресса
-    const line = document.createElement('div');
-    line.className = 'timeline__progress-line';
-    timelineList.prepend(line);
+if (timelineList && timelineItems.length > 0) {
+  // Создаем линию прогресса
+  const line = document.createElement('div');
+  line.className = 'timeline__progress-line';
+  timelineList.prepend(line);
 
-    // Внутрь КАЖДОГО пункта добавляем его собственный контурный год справа
-    timelineItems.forEach((item) => {
-      const yearEl = item.querySelector('.timeline__year');
-      if (yearEl) {
-        const bgYear = document.createElement('span');
-        bgYear.className = 'timeline__item-bg-year';
-        bgYear.setAttribute('aria-hidden', 'true');
-        bgYear.textContent = yearEl.textContent.trim();
-        item.appendChild(bgYear);
-      }
-    });
-
-    function updateTimeline() {
-      const firstDot = timelineItems[0].querySelector('.timeline__dot');
-      const lastDot = timelineItems[timelineItems.length - 1].querySelector('.timeline__dot');
-      if (!firstDot || !lastDot) return;
-
-      const listRect = timelineList.getBoundingClientRect();
-      const firstRect = firstDot.getBoundingClientRect();
-      const lastRect = lastDot.getBoundingClientRect();
-
-      // Координаты строго от центра первой точки до центра последней
-      const startY = (firstRect.top - listRect.top) + firstRect.height / 2;
-      const endY = (lastRect.top - listRect.top) + lastRect.height / 2;
-      const centerX = (firstRect.left - listRect.left) + firstRect.width / 2 - 1;
-      const maxLen = Math.max(0, endY - startY);
-
-      timelineList.style.setProperty('--line-start', `${startY}px`);
-      timelineList.style.setProperty('--line-left', `${centerX}px`);
-
-      const triggerPoint = window.innerHeight * 0.55;
-      const currentLineTop = listRect.top + startY;
-      const scrolled = triggerPoint - currentLineTop;
-      const clampedHeight = Math.max(0, Math.min(scrolled, maxLen));
-
-      timelineList.style.setProperty('--timeline-line-height', `${clampedHeight}px`);
-
-      // Зажигаем точки по мере прохождения линии
-      timelineItems.forEach((item) => {
-        const dot = item.querySelector('.timeline__dot') || item;
-        const dotRect = dot.getBoundingClientRect();
-        if (dotRect.top + dotRect.height / 2 <= triggerPoint) {
-          item.classList.add('is-passed');
-        } else {
-          item.classList.remove('is-passed');
-        }
-      });
+  // Внутрь КАЖДОГО пункта добавляем его собственный контурный год справа
+  timelineItems.forEach((item) => {
+    const yearEl = item.querySelector('.timeline__year');
+    if (yearEl) {
+      const bgYear = document.createElement('span');
+      bgYear.className = 'timeline__item-bg-year';
+      bgYear.setAttribute('aria-hidden', 'true');
+      bgYear.textContent = yearEl.textContent.trim();
+      item.appendChild(bgYear);
     }
+  });
 
-    let timelineTicking = false;
-    window.addEventListener('scroll', () => {
-      if (!timelineTicking) {
-        requestAnimationFrame(() => {
-          updateTimeline();
-          timelineTicking = false;
-        });
-        timelineTicking = true;
-      }
-    }, { passive: true });
+  // Кэшируем крайние точки заранее, чтобы не искать их при каждом скролле
+  const firstDot = timelineItems[0].querySelector('.timeline__dot');
+  const lastDot = timelineItems[timelineItems.length - 1].querySelector('.timeline__dot');
 
-    window.addEventListener('resize', updateTimeline);
-    updateTimeline();
+  // ФУНКЦИЯ 1: Только расчет геометрии и высоты линии (без циклов!)
+  function updateTimelineLine() {
+    if (!firstDot || !lastDot) return;
+
+    const listRect = timelineList.getBoundingClientRect();
+    const firstRect = firstDot.getBoundingClientRect();
+    const lastRect = lastDot.getBoundingClientRect();
+
+    // Координаты строго от центра первой точки до центра последней
+    const startY = (firstRect.top - listRect.top) + firstRect.height / 2;
+    const endY = (lastRect.top - listRect.top) + lastRect.height / 2;
+    const centerX = (firstRect.left - listRect.left) + firstRect.width / 2 - 1;
+    const maxLen = Math.max(0, endY - startY);
+
+    timelineList.style.setProperty('--line-start', `${startY}px`);
+    timelineList.style.setProperty('--line-left', `${centerX}px`);
+
+    const triggerPoint = window.innerHeight * 0.55;
+    const currentLineTop = listRect.top + startY;
+    const scrolled = triggerPoint - currentLineTop;
+    const clampedHeight = Math.max(0, Math.min(scrolled, maxLen));
+
+    timelineList.style.setProperty('--timeline-line-height', `${clampedHeight}px`);
   }
 
+  // Оптимизированный слушатель для изменения высоты линии
+  let timelineTicking = false;
+  window.addEventListener('scroll', () => {
+    if (!timelineTicking) {
+      requestAnimationFrame(() => {
+        updateTimelineLine();
+        timelineTicking = false;
+      });
+      timelineTicking = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener('resize', updateTimelineLine);
+  updateTimelineLine();
+
+  // ФУНКЦИЯ 2: Включение точек через IntersectionObserver (0% нагрузки на скролл)
+  const observerOptions = {
+    root: null,
+    // Смещаем триггерную зону снизу ровно до уровня 55% от верха экрана (100% - 55% = 45%)
+    rootMargin: '0px 0px -45% 0px',
+    threshold: 0
+  };
+
+  const timelineObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      // Ищем именно точку внутри текущего айтема (или берем сам айтем)
+      const dot = entry.target.querySelector('.timeline__dot') || entry.target;
+      const dotRect = dot.getBoundingClientRect();
+      const triggerPoint = window.innerHeight * 0.55;
+
+      if (entry.isIntersecting) {
+        // Если элемент пересёк линию 55% сверху вниз
+        entry.target.classList.add('is-passed');
+      } else {
+        // Убираем класс только если элемент ушел обратно ВНИЗ за линию triggerPoint
+        if (dotRect.top + dotRect.height / 2 > triggerPoint) {
+          entry.target.classList.remove('is-passed');
+        }
+      }
+    });
+  }, observerOptions);
+
+  // Запускаем слежение за каждым пунктом таймлайна
+  timelineItems.forEach((item) => timelineObserver.observe(item));
+}
+
+
+const btn = document.querySelector('.hero__btn');
+ 

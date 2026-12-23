@@ -270,12 +270,12 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;   /* Если волна нужна сверху — поменяй на top: 0; */
-  height: 100%; /* Занимает ровно половину высоты секции */
+  bottom: 0;
+  height: 100%;
   background-image: url('../assets/svg/wave-light2.svg');
   background-repeat: no-repeat;
-  background-position: right bottom; /* Прижимаем к правому нижнему углу (если сверху — right top) */
-  background-size: contain; /* Вписывает картинку на 100% без обрезки */
+  background-position: right bottom;
+  background-size: contain;
   opacity: 0.07;
   pointer-events: none;
   z-index: 0;
@@ -445,7 +445,7 @@ body {
 .footer__logos {
   display: flex;
   align-items: center;
-  gap: 48px;
+  gap: 80px;
 }
 
 .footer__logo {
